@@ -1,0 +1,73 @@
+generator client {
+  provider = "prisma-client-js"
+  engineType = "library"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model artworks {
+  id             BigInt           @id @default(autoincrement())
+  created_at     DateTime?        @db.Timestamp(6)
+  description    String?          @db.VarChar(2000)
+  image_url      String           @db.VarChar(255)
+  is_for_sale    Boolean
+  medium         String?          @db.VarChar(255)
+  price          Decimal?         @db.Decimal(38, 2)
+  title          String           @db.VarChar(255)
+  updated_at     DateTime?        @db.Timestamp(6)
+  artist_id      BigInt
+  users          users            @relation(fields: [artist_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fkj6qjnje9ax5bv473cbqr2e803")
+  saved_artworks saved_artworks[]
+}
+
+model saved_artworks {
+  id         BigInt    @id @default(autoincrement())
+  saved_at   DateTime? @db.Timestamp(6)
+  artwork_id BigInt
+  user_id    BigInt
+  users      users     @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk6e8p1qgy76y52q3serhthqm2e")
+  artworks   artworks  @relation(fields: [artwork_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fkhlcjeh8k9jy1yp781qrb7xx9p")
+
+  @@unique([user_id, artwork_id], map: "ukke8he8q7clkt6cgo0t0w4nusx")
+}
+
+model user_follows {
+  id                                     BigInt    @id @default(autoincrement())
+  created_at                             DateTime? @db.Timestamp(6)
+  follower_id                            BigInt
+  following_id                           BigInt
+  users_user_follows_following_idTousers users     @relation("user_follows_following_idTousers", fields: [following_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fkp1rxuw1ulwo6mu84qaajuttrk")
+  users_user_follows_follower_idTousers  users     @relation("user_follows_follower_idTousers", fields: [follower_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fkqx9mu1fniaua5jfe1cdyspxdt")
+
+  @@unique([follower_id, following_id], map: "ukac5tvpn8oynln4njypmqycil3")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model users {
+  id                                            BigInt               @id @default(autoincrement())
+  bio                                           String?              @db.VarChar(255)
+  created_at                                    DateTime             @db.Timestamp(6)
+  email                                         String               @unique(map: "uk6dotkott2kjsp8vw4d0m25fb7") @db.VarChar(255)
+  password                                      String               @db.VarChar(255)
+  profile_picture_url                           String?              @db.VarChar(255)
+  role                                          String               @db.VarChar(255)
+  status                                        String?              @db.VarChar(255)
+  username                                      String               @unique(map: "ukr43af9ap4edm43mmtq01oddj6") @db.VarChar(255)
+  name                                          String?              @db.VarChar(255)
+  is_verified                                   Boolean              @default(false)
+  artworks                                      artworks[]
+  saved_artworks                                saved_artworks[]
+  user_follows_user_follows_following_idTousers user_follows[]       @relation("user_follows_following_idTousers")
+  user_follows_user_follows_follower_idTousers  user_follows[]       @relation("user_follows_follower_idTousers")
+  verification_tokens                           verification_tokens?
+}
+
+model verification_tokens {
+  id          BigInt   @id @default(autoincrement())
+  expiry_date DateTime @db.Timestamp(6)
+  token       String   @unique(map: "uk6q9nsb665s9f8qajm3j07kd1e") @db.VarChar(255)
+  user_id     BigInt   @unique(map: "ukdqp95ggn6gvm865km5muba2o5")
+  users       users    @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk54y8mqsnq1rtyf581sfmrbp4f")
+}
